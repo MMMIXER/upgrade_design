@@ -1,0 +1,3 @@
+timestamp=2026-04-22T14:33:19.053447
+cwd=C:\Users\Administrator\Desktop\毕业论文\elder-reminder-system\backend
+backend_url=http://127.0.0.1:8000

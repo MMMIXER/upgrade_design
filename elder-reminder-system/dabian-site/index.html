@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>答辩追问深度QA — 面向独居老人的生成式语音提醒系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf8f5;
+  --card: #ffffff;
+  --text: #1a1a1a;
+  --text-muted: #6b6b6b;
+  --accent: #c41e3a;
+  --accent-light: #fef0f2;
+  --border: #e8e4df;
+  --border-light: #f0ede8;
+  --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-hover: 0 4px 16px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.04);
+  --radius: 10px;
+  --sidebar-w: 260px;
+  --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', 'STSong', serif;
+  --font-body: 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Background texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(196,30,58,0.015) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(180,150,120,0.02) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  z-index: 100;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  padding: 0 12px 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+  line-height: 1.5;
+}
+
+.sidebar-title span {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.sidebar-section {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 12px 12px 4px;
+}
+
+.sidebar a {
+  display: block;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: var(--text);
+  text-decoration: none;
+  transition: all 0.15s ease;
+  position: relative;
+  line-height: 1.4;
+}
+
+.sidebar a:hover {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.sidebar a.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 500;
+}
+
+.sidebar a .q-num {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 28px;
+}
+
+.sidebar a:hover .q-num,
+.sidebar a.active .q-num {
+  color: inherit;
+}
+
+/* ── Search ── */
+.search-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--bg);
+  padding: 20px 0 16px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 12px 16px 12px 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  background: var(--card);
+  color: var(--text);
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(196,30,58,0.08);
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  pointer-events: none;
+}
+
+.search-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+  padding-left: 4px;
+}
+
+/* ── Main Content ── */
+.main {
+  margin-left: var(--sidebar-w);
+  max-width: 900px;
+  padding: 32px 48px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+.header {
+  padding: 12px 0 32px;
+}
+
+.header h1 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.header p {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.header .badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 20px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-right: 6px;
+  margin-bottom: 6px;
+}
+
+/* ── Section Title ── */
+.section-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 48px 0 4px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--border);
+  position: relative;
+}
+
+.section-title::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 48px;
+  height: 2px;
+  background: var(--accent);
+}
+
+.section-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+/* ── Q&A Card ── */
+.qa-card {
+  background: var(--card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow);
+}
+
+.qa-card:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+.qa-card.open {
+  border-color: var(--border);
+  box-shadow: var(--shadow-hover);
+}
+
+.qa-question {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 22px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.qa-question:hover {
+  background: #fdfcfb;
+}
+
+.qa-num {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  padding-top: 1px;
+  min-width: 36px;
+}
+
+.qa-text {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.qa-arrow {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  transition: transform 0.25s ease;
+  padding-top: 4px;
+}
+
+.qa-card.open .qa-arrow {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+.qa-answer {
+  display: none;
+  padding: 4px 22px 22px 72px;
+  font-size: 0.92rem;
+  line-height: 1.85;
+  color: #2a2a2a;
+}
+
+.qa-card.open .qa-answer {
+  display: block;
+  animation: fadeSlide 0.25s ease;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.qa-answer p { margin-bottom: 12px; }
+.qa-answer p:last-child { margin-bottom: 0; }
+
+.qa-answer ul, .qa-answer ol {
+  margin: 8px 0 12px 20px;
+}
+
+.qa-answer li {
+  margin-bottom: 6px;
+}
+
+.qa-answer strong {
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.qa-answer code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: #f5f2ed;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #5a4a3a;
+}
+
+.qa-answer table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 0.88rem;
+}
+
+.qa-answer th {
+  background: #faf8f5;
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 2px solid var(--border);
+}
+
+.qa-answer td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.qa-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
+}
+
+.qa-tag {
+  font-size: 0.72rem;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* ── Alert Block ── */
+.alert {
+  background: #fffbf0;
+  border: 1px solid #f0d78c;
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin: 24px 0;
+}
+
+.alert-title {
+  font-weight: 700;
+  color: #8a6d14;
+  margin-bottom: 8px;
+  font-family: var(--font-display);
+}
+
+.alert p, .alert li {
+  font-size: 0.9rem;
+  color: #5a4a1a;
+  line-height: 1.7;
+}
+
+.alert ul {
+  margin: 8px 0 0 20px;
+}
+
+/* ── No Results ── */
+.no-results {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+  display: none;
+}
+
+.no-results.show { display: block; }
+
+.no-results .icon {
+  font-size: 2.5rem;
+  margin-bottom: 12px;
+}
+
+/* ── Back to Top ── */
+.back-top {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: all 0.25s ease;
+  z-index: 200;
+  box-shadow: 0 4px 12px rgba(196,30,58,0.3);
+}
+
+.back-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Highlights ── */
+mark {
+  background: #fff3b0;
+  padding: 1px 2px;
+  border-radius: 2px;
+}
+
+/* ── Footer ── */
+.footer {
+  text-align: center;
+  padding: 32px 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  border-top: 1px solid var(--border);
+  margin-top: 48px;
+}
+
+/* ── Mobile ── */
+@media (max-width: 860px) {
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-nav-btn {
+    display: flex !important;
+  }
+
+  .main {
+    margin-left: 0;
+    padding: 20px 20px 60px;
+  }
+
+  .header h1 { font-size: 1.45rem; }
+  .qa-question { padding: 14px 16px; }
+  .qa-answer { padding: 4px 16px 18px 52px; }
+  .qa-num { min-width: 28px; font-size: 0.75rem; }
+
+  .mobile-sidebar {
+    display: block;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 280px;
+    background: var(--card);
+    z-index: 300;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    overflow-y: auto;
+    padding: 24px 16px;
+    box-shadow: 2px 0 20px rgba(0,0,0,0.1);
+  }
+
+  .mobile-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .mobile-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 299;
+  }
+
+  .mobile-overlay.open {
+    display: block;
+  }
+}
+
+.mobile-nav-btn {
+  display: none;
+  position: fixed;
+  bottom: 28px;
+  left: 28px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--text);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 1.3rem;
+  z-index: 250;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+@media (min-width: 861px) {
+  .mobile-sidebar, .mobile-overlay { display: none !important; }
+}
+
+/* Print */
+@media print {
+  .sidebar, .mobile-nav-btn, .back-top, .search-wrap, .mobile-sidebar, .mobile-overlay { display: none !important; }
+  .main { margin-left: 0; padding: 0; }
+  .qa-card { break-inside: avoid; margin-bottom: 8px; }
+  .qa-answer { display: block !important; }
+  body { font-size: 12pt; }
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar (Desktop) -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-title">
+    答辩追问深度QA
+    <span>独居老人语音提醒系统</span>
+  </div>
+
+  <div class="sidebar-section">A. 论文数据与实验</div>
+  <a href="#q1"><span class="q-num">Q1</span> 1750条数据分配</a>
+  <a href="#q2"><span class="q-num">Q2</span> BLEU定位</a>
+  <a href="#q3"><span class="q-num">Q3</span> N=50测试集</a>
+  <a href="#q4"><span class="q-num">Q4</span> N=10对比</a>
+  <a href="#q5"><span class="q-num">Q5</span> 2秒 vs 3.8秒</a>
+  <a href="#q6"><span class="q-num">Q6</span> 性能数据不一致</a>
+
+  <div class="sidebar-section">B. 技术实现深挖</div>
+  <a href="#q7"><span class="q-num">Q7</span> T5参数量</a>
+  <a href="#q8"><span class="q-num">Q8</span> Beam Search参数</a>
+  <a href="#q9"><span class="q-num">Q9</span> 各模块耗时</a>
+  <a href="#q10"><span class="q-num">Q10</span> 约束校验流程</a>
+  <a href="#q11"><span class="q-num">Q11</span> edge-tts联网</a>
+  <a href="#q12"><span class="q-num">Q12</span> 4张表vs JSON</a>
+
+  <div class="sidebar-section">C. 创新点与工作边界</div>
+  <a href="#q13"><span class="q-num">Q13</span> 创新点</a>
+  <a href="#q14"><span class="q-num">Q14</span> 代码工作量</a>
+  <a href="#q15"><span class="q-num">Q15</span> 面向老人</a>
+  <a href="#q16"><span class="q-num">Q16</span> 8类场景依据</a>
+
+  <div class="sidebar-section">D. 工程实践追问</div>
+  <a href="#q17"><span class="q-num">Q17</span> 真机测试</a>
+  <a href="#q18"><span class="q-num">Q18</span> 方言与噪声</a>
+  <a href="#q19"><span class="q-num">Q19</span> 数据一致性</a>
+  <a href="#q20"><span class="q-num">Q20</span> 为什么不做小程序</a>
+
+  <div class="sidebar-section">E. 应急回答</div>
+  <a href="#q21"><span class="q-num">Q21</span> 功能测试17/17</a>
+  <a href="#q22"><span class="q-num">Q22</span> AI工具使用</a>
+  <a href="#q23"><span class="q-num">Q23</span> 自评分</a>
+  <a href="#q24"><span class="q-num">Q24</span> 2周改进</a>
+  <a href="#q25"><span class="q-num">Q25</span> 不会用手机</a>
+
+  <div class="sidebar-section">F. 答辩策略</div>
+  <a href="#f1"><span class="q-num">★</span> 5个高危问题</a>
+  <a href="#f2"><span class="q-num">★</span> 过渡句与禁用词</a>
+
+  <div style="margin-top: auto; padding-top: 20px; font-size: 0.7rem; color: var(--text-muted); text-align: center;">
+    2026/05/17 · 毕设答辩准备
+  </div>
+</aside>
+
+<!-- Mobile Overlay -->
+<div class="mobile-overlay" id="mobileOverlay" onclick="closeMobileSidebar()"></div>
+<aside class="mobile-sidebar" id="mobileSidebar">
+  <div class="sidebar-title">答辩追问深度QA</div>
+  <div class="sidebar-section">A. 论文数据与实验</div>
+  <a href="#q1" onclick="closeMobileSidebar()">Q1 1750条数据分配</a>
+  <a href="#q2" onclick="closeMobileSidebar()">Q2 BLEU定位</a>
+  <a href="#q3" onclick="closeMobileSidebar()">Q3 N=50测试集</a>
+  <a href="#q4" onclick="closeMobileSidebar()">Q4 N=10对比</a>
+  <a href="#q5" onclick="closeMobileSidebar()">Q5 2秒 vs 3.8秒</a>
+  <a href="#q6" onclick="closeMobileSidebar()">Q6 性能数据不一致</a>
+  <div class="sidebar-section">B. 技术实现深挖</div>
+  <a href="#q7" onclick="closeMobileSidebar()">Q7 T5参数量</a>
+  <a href="#q8" onclick="closeMobileSidebar()">Q8 Beam Search参数</a>
+  <a href="#q9" onclick="closeMobileSidebar()">Q9 各模块耗时</a>
+  <a href="#q10" onclick="closeMobileSidebar()">Q10 约束校验流程</a>
+  <a href="#q11" onclick="closeMobileSidebar()">Q11 edge-tts联网</a>
+  <a href="#q12" onclick="closeMobileSidebar()">Q12 4张表vs JSON</a>
+  <div class="sidebar-section">C-E. 创新·工程·应急</div>
+  <a href="#q13" onclick="closeMobileSidebar()">Q13 创新点</a>
+  <a href="#q14" onclick="closeMobileSidebar()">Q14 代码工作量</a>
+  <a href="#q15" onclick="closeMobileSidebar()">Q15 面向老人</a>
+  <a href="#q16" onclick="closeMobileSidebar()">Q16 8类场景依据</a>
+  <a href="#q17" onclick="closeMobileSidebar()">Q17 真机测试</a>
+  <a href="#q18" onclick="closeMobileSidebar()">Q18 方言与噪声</a>
+  <a href="#q19" onclick="closeMobileSidebar()">Q19 数据一致性</a>
+  <a href="#q20" onclick="closeMobileSidebar()">Q20 不做小程序</a>
+  <a href="#q21" onclick="closeMobileSidebar()">Q21 功能测试17/17</a>
+  <a href="#q22" onclick="closeMobileSidebar()">Q22 AI工具使用</a>
+  <a href="#q23" onclick="closeMobileSidebar()">Q23 自评分</a>
+  <a href="#q24" onclick="closeMobileSidebar()">Q24 2周改进</a>
+  <a href="#q25" onclick="closeMobileSidebar()">Q25 不会用手机</a>
+  <div class="sidebar-section">F. 答辩策略</div>
+  <a href="#f1" onclick="closeMobileSidebar()">★ 5个高危问题</a>
+  <a href="#f2" onclick="closeMobileSidebar()">★ 过渡句与禁用词</a>
+</aside>
+
+<button class="mobile-nav-btn" onclick="openMobileSidebar()" title="目录">☰</button>
+
+<!-- Main Content -->
+<main class="main" id="mainContent">
+
+  <div class="search-wrap">
+    <div style="position:relative;">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" class="search-input" id="searchInput"
+             placeholder="搜索问题…（支持中英文、数字、代码关键词）"
+             oninput="searchQA()">
+    </div>
+    <div class="search-hint" id="searchHint">共 25 个深度追问 + 答辩策略提醒</div>
+  </div>
+
+  <div class="header">
+    <div style="margin-bottom:12px;">
+      <span class="badge">本科毕业设计</span>
+      <span class="badge">2026答辩</span>
+      <span class="badge">吉林大学</span>
+    </div>
+    <h1>面向独居老人的生成式语音<br>提醒系统 — 答辩追问深度QA</h1>
+    <p>基于论文全文、项目源码、实验数据逐条核验，预判老师可能追问的深度问题。<br>
+      与 <code>答辩速成手册.md</code>（50个基础QA）互补，本文件聚焦<strong>技术深挖、数据矛盾、创新边界、工作量辩护</strong>。</p>
+  </div>
+
+  <div class="no-results" id="noResults">
+    <div class="icon">&#128270;</div>
+    <p>没有匹配的问题，试试其他关键词</p>
+  </div>
+
+  <!-- ═══════ A. 论文数据与实验 ═══════ -->
+  <h2 class="section-title" id="sec-a">A. 论文数据与实验深度追问</h2>
+  <p class="section-subtitle">老师最可能盯着数据集的来源、BLEU分数、测试规模、性能矛盾来追问</p>
+
+  <!-- Q1 -->
+  <div class="qa-card" id="q1" data-keywords="1750条 数据 分配 场景 训练 验证 测试 划分">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q1</span>
+      <span class="qa-text">1750条数据具体是怎么分配的？每类场景各多少条？训练/验证/测试各多少？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>1750 = 8类场景 × 218~219条，基本均分。脚本 <code>backend/generate_dataset.py</code> 使用固定随机种子（<code>random.seed(42)</code>）从每类场景的模板池中均匀采样。</p>
+      <p>划分方式：<strong>80%训练（~1400条）/ 10%验证（~175条）/ 10%测试（~175条）</strong>，<code>seed=42</code>保证可复现。测试集用于离线BLEU评测时进一步从中抽取了N=50的固定子集。</p>
+      <p>如果老师追问"为什么不做分层抽样"：承认当前是按全局随机划分而非按场景分层，可能造成某些场景在测试集中代表性不足，这是后续改进方向。</p>
+      <div class="qa-tags"><span class="qa-tag">数据划分</span><span class="qa-tag">可复现</span></div>
+    </div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="qa-card" id="q2" data-keywords="BLEU 0.274 分数 水平 短文本 评测 字符级">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q2</span>
+      <span class="qa-text">BLEU 0.274在学术界是什么水平？有没有对比基准？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>字符级 BLEU 0.274 在短文本可控生成任务中属于<strong>可用的基线水平</strong>，但不适合与机器翻译（通常30-40+）直接比较：</p>
+      <ul>
+        <li>翻译任务是"有标准答案的映射"，提醒生成是"一对多的开放映射"</li>
+        <li>本项目参考句只有1条，而标准BLEU评测通常有多参考句</li>
+        <li>中文短句（15-40字）的BLEU天然比长句波动更大</li>
+      </ul>
+      <p><strong>老师问"这分算及格吗"</strong>：BLEU不是及格/不及格的二元标准。我更关注关键槽位（称呼、时间、动作）的完整性——硬约束校验保证了这一点，BLEU只是辅助量化工具。</p>
+      <div class="qa-tags"><span class="qa-tag">BLEU</span><span class="qa-tag">评测指标</span></div>
+    </div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="qa-card" id="q3" data-keywords="N=50 测试集 样本量 太少 全量 175">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q3</span>
+      <span class="qa-text">测试集N=50是不是太少了？为什么不做更大规模的测试？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>N=50是离线评测脚本 <code>evaluate.py</code> 的默认配置。选择原因：离线评测需要逐条加载模型推理，GPU显存有限，全量175条跑一次需要较长时间。</p>
+      <p>N=50已能给出统计上可参考的趋势（均值+标准差）。</p>
+      <p><strong>承认不足</strong>：确实偏小。如果重新设计实验，至少应做全量175条测试集评测，并加上多次随机采样的置信区间。论文中对此有清醒认知，已在"不足与展望"中说明。</p>
+      <div class="qa-tags"><span class="qa-tag">样本量</span><span class="qa-tag">测试规模</span></div>
+    </div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="qa-card" id="q4" data-keywords="N=10 对比 统计 方法 LLM 模板 Seq2Seq">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q4</span>
+      <span class="qa-text">方法对比实验N=10，这个结果有统计意义吗？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p><strong>没有严格的统计显著性</strong>。N=10是做定性趋势观察而非假设检验。选择N=10的原因：LLM API调用有成本且受网络波动影响，大规模对比耗时不稳定。</p>
+      <p>方法对比的目的是<strong>展示三种方法的特性差异</strong>（模板稳但僵、Seq2Seq折中、LLM自然但不可控），而非做显著性检验。</p>
+      <p><strong>老师追问"结论可靠吗"</strong>：对比结论更多是定性判断——Seq2Seq在字面一致性上优于模板（有监督信号），LLM更自然但在BLEU上不占优（措辞灵活）。这个结论N=10和N=100方向一致，但具体数字不建议过度解读。</p>
+      <div class="qa-tags"><span class="qa-tag">对比实验</span><span class="qa-tag">统计意义</span></div>
+    </div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="qa-card" id="q5" data-keywords="2秒 3.8秒 端到端 性能 延迟 响应时间 矛盾">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q5</span>
+      <span class="qa-text">论文非功能需求写"端到端2秒以内"，为什么实测是3.8秒？这不矛盾吗？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>论文中<strong>需求目标和实测结果的区别</strong>：第3.4节的"2秒以内"是设计目标，第6章的~3s是当前原型实测。实测数据（<code>latency_result.txt</code>）：</p>
+      <table>
+        <tr><th>请求</th><th>延迟</th><th>说明</th></tr>
+        <tr><td>Req 5</td><td>2.037s</td><td>热路径，接近目标</td></tr>
+        <tr><td>Req 6</td><td>2.021s</td><td>热路径，接近目标</td></tr>
+        <tr><td>Req 7</td><td><strong>9.783s</strong></td><td>TTS冷启动尖峰</td></tr>
+        <tr><td>Req 9</td><td><strong>9.642s</strong></td><td>TTS冷启动尖峰</td></tr>
+        <tr><td><strong>平均</strong></td><td><strong>3.828s</strong></td><td>被尖峰拉高</td></tr>
+      </table>
+      <p><strong>关键洞察</strong>：热路径约2.0-2.7s，已经接近2秒目标。尖峰（~9.6s）来自edge-tts调用微软云端API的网络延迟。测试脚本自身标注了 <code>NOT under 2 seconds (FAIL)</code>。</p>
+      <p><strong>老师追问"怎么不优化到2秒再测"</strong>：时间有限，毕设重点是完成全链路闭环和实验验证。分段计时字段（generation_time, tts_time, total_time）已经为后续优化提供了定位依据——从数据看核心瓶颈在TTS而非生成链路。</p>
+      <div class="qa-tags"><span class="qa-tag">性能</span><span class="qa-tag">矛盾解释</span><span class="qa-tag">TTS瓶颈</span></div>
+    </div>
+  </div>
+
+  <!-- Q6 -->
+  <div class="qa-card" id="q6" data-keywords="PPT 论文 性能 不一致 3.016s 0.215s 7056ms">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q6</span>
+      <span class="qa-text">你的性能数据在论文和PPT里不一样，到底哪个是对的？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>多组性能数据分别对应不同测试条件：</p>
+      <ul>
+        <li><strong>latency_result.txt</strong>：平均 <strong>3.828s</strong>（含TTS冷启动尖峰），热路径约2.0-2.7s</li>
+        <li><strong>论文Word版</strong>：~3.016s（可能是另一次测试/中位数）</li>
+        <li><strong>PPT/evidence更低值</strong>：热路径+TTS缓存命中的最优情况</li>
+      </ul>
+      <p><strong>以 latency_result.txt（3.828s平均）为最保守参考</strong>。PPT展示最优情况适合演示"理想速度"，论文数据说明"实际等待"。</p>
+      <p>统一口径："系统性能受冷启动、TTS缓存、网络波动影响，所以不同条件下结果不同。热路径约2.0-2.7s说明核心生成链路是快的，瓶颈主要在TTS冷启动。后续将TTS迁移至本地方案是降低长尾延迟的关键。"</p>
+      <div class="qa-tags"><span class="qa-tag">数据不一致</span><span class="qa-tag">测试条件</span></div>
+    </div>
+  </div>
+
+  <!-- ═══════ B. 技术实现 ═══════ -->
+  <h2 class="section-title" id="sec-b">B. 技术实现深挖</h2>
+  <p class="section-subtitle">老师可能会追问具体的参数选择、实现细节、技术方案的优劣对比</p>
+
+  <!-- Q7 -->
+  <div class="qa-card" id="q7" data-keywords="T5 参数量 220M base 模型 选择 ChatGLM Qwen BART">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q7</span>
+      <span class="qa-text">你用的T5模型参数量是多少？为什么选这个规模而不是更大的模型？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p><code>uer/t5-base-chinese-cluecorpussmall</code> 参数量约 <strong>2.2亿（220M）</strong>。选择理由：</p>
+      <ul>
+        <li>比 mT5-small（300M）更适合中文——只在中文语料上预训练</li>
+        <li>Base规模可在RTX 5070 Ti（16GB显存）上舒适完成微调和推理</li>
+        <li>比T5-large（770M）或T5-3B推理更快，适合原型系统的延迟要求</li>
+        <li>Encoder-decoder结构天然适合"结构化输入→格式化输出"的映射</li>
+      </ul>
+      <p><strong>"为什么不用ChatGLM/Qwen"</strong>：这些是decoder-only生成模型，适合对话但不适合"输入→约束输出"的seq2seq任务。T5在拟合固定模板风格时比大模型更稳定，且推理成本更低。</p>
+      <div class="qa-tags"><span class="qa-tag">模型选型</span><span class="qa-tag">T5</span><span class="qa-tag">参数量</span></div>
+    </div>
+  </div>
+
+  <!-- Q8 -->
+  <div class="qa-card" id="q8" data-keywords="Beam Search beam width 4 参数 解码 选择">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q8</span>
+      <span class="qa-text">Beam Search的beam width设了多少？这些参数怎么选的？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <table>
+        <tr><th>参数</th><th>值</th><th>选择逻辑</th></tr>
+        <tr><td>num_beams</td><td><strong>4</strong></td><td>2太小（近乎贪心），8太大（推理慢4倍），4是短文本的常用平衡点</td></tr>
+        <tr><td>no_repeat_ngram_size</td><td>3</td><td>防止"记得记得记得…"这类重复</td></tr>
+        <tr><td>repetition_penalty</td><td>1.2</td><td>轻微抑制重复，设太高（>1.5）会导致不自然的措辞</td></tr>
+        <tr><td>min_length / max_length</td><td>10 / 80</td><td>防止过早输出EOS（短文本常见退化）</td></tr>
+        <tr><td>early_stopping</td><td>True</td><td>所有beam都输出EOS时提前停止</td></tr>
+      </table>
+      <p>这些参数通过<strong>小规模网格搜索</strong>（在验证集上观察输出质量）确定。</p>
+      <div class="qa-tags"><span class="qa-tag">束搜索</span><span class="qa-tag">解码参数</span></div>
+    </div>
+  </div>
+
+  <!-- Q9 -->
+  <div class="qa-card" id="q9" data-keywords="推理 耗时 LLM Seq2Seq TTS 缓存 冷启动 分段">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q9</span>
+      <span class="qa-text">本地模型推理一次大概多久？LLM API调用一次呢？TTS呢？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <table>
+        <tr><th>模块</th><th>耗时</th><th>说明</th></tr>
+        <tr><td>本地Seq2Seq推理</td><td>~0.05-0.2s</td><td>含编码+解码+约束校验，GPU预热后稳定</td></tr>
+        <tr><td>LLM API (qwen3.5-flash)</td><td>~0.5-2s</td><td>受网络RTT和API排队影响，波动大</td></tr>
+        <tr><td>规则模板</td><td>&lt;0.01s</td><td>纯CPU正则+字符串拼接</td></tr>
+        <tr><td><strong>TTS合成（首次）</strong></td><td><strong>~5-8s</strong></td><td>调用微软云端API，是绝对瓶颈</td></tr>
+        <tr><td>TTS合成（缓存命中）</td><td>≈0</td><td>SHA-256缓存，直接返回已有MP3</td></tr>
+      </table>
+      <p><strong>结论</strong>：端到端3.828s的平均值中，TTS是绝对瓶颈。热路径（TTS缓存命中）的请求约2.0-2.7s，非常接近2秒目标。</p>
+      <div class="qa-tags"><span class="qa-tag">耗时拆解</span><span class="qa-tag">性能分析</span></div>
+    </div>
+  </div>
+
+  <!-- Q10 -->
+  <div class="qa-card" id="q10" data-keywords="约束校验 硬约束 槽位 称呼 时间 动作 回退 示例">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q10</span>
+      <span class="qa-text">约束校验具体怎么做的？能举个例子吗？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>入口在 <code>local_model_service.py</code> 的 <code>enforce_output_constraints()</code>，三步：</p>
+      <ol>
+        <li><strong>槽位提取</strong>：从输入提示串解析"称呼锁定:张爷爷"、"时间锁定:早上7点"、"重点提醒内容:吃高血压药"</li>
+        <li><strong>存在性检查</strong>：生成文本是否包含称呼、正确时间、核心动作关键词</li>
+        <li><strong>不通过则回退</strong>：不重试生成（二次采样很可能同样错误），直接调用模板拼接</li>
+      </ol>
+      <p><strong>举例</strong>：</p>
+      <ul>
+        <li>输入："提醒老人早上7点吃降压药"（称呼=张爷爷）</li>
+        <li>模型输出："<span style="color:#c41e3a;">王爷爷</span>，早上7点记得吃药" → <strong>称呼错了！</strong> → 回退模板："张爷爷，现在是早上7点，请记得服用降压药"</li>
+        <li>模型输出："早上好，请注意按时服药" → <strong>缺称呼、缺具体动作</strong> → 回退模板</li>
+      </ul>
+      <p><strong>为什么不做二次生成？</strong> 模型在相同输入下二次采样90%+产生同样错误，不如直接回退保证可用性。</p>
+      <div class="qa-tags"><span class="qa-tag">约束校验</span><span class="qa-tag">模板回退</span><span class="qa-tag">槽位锁定</span></div>
+    </div>
+  </div>
+
+  <!-- Q11 -->
+  <div class="qa-card" id="q11" data-keywords="edge-tts 联网 微软 在线 免费 API Coqui 本地">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q11</span>
+      <span class="qa-text">edge-tts是调用微软在线服务还是本地运行？需要联网吗？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>edge-tts 是一个<strong>Python库</strong>，底层调用微软Edge浏览器的在线TTS API（<code>speech.platform.bing.com</code>）：</p>
+      <ul>
+        <li><strong>需要联网</strong>，调用微软云端TTS</li>
+        <li><strong>不需要API Key</strong>，利用Edge浏览器免费额度</li>
+        <li>不是本地模型推理，存在网络延迟和可用性风险（实测尖峰~9.6s）</li>
+      </ul>
+      <p>这是毕设的<strong>务实选择</strong>——免费、中文效果好、语速可调（zh-CN-YunyangNeural, -5%）。论文"不足与展望"中提到的"迁移至Coqui TTS等本地方案"正是为了解决联网依赖和延迟波动。</p>
+      <div class="qa-tags"><span class="qa-tag">TTS</span><span class="qa-tag">edge-tts</span><span class="qa-tag">联网依赖</span></div>
+    </div>
+  </div>
+
+  <!-- Q12 -->
+  <div class="qa-card" id="q12" data-keywords="数据库 4张表 JSON 设计 3NF 迁移 MySQL">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q12</span>
+      <span class="qa-text">论文数据库设计写了4张表，为什么实际只用JSON文件？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>论文第4.6节写的4张表（user_info, reminder_items, scene_dict, dataset_samples）是<strong>规范化设计</strong>，遵循3NF，目的：</p>
+      <ul>
+        <li>展示数据库设计能力（毕业设计评分点之一）</li>
+        <li>为后续迁移提供标准化的表结构蓝图</li>
+      </ul>
+      <p>当前JSON实现是<strong>原型阶段的务实选择</strong>——毕设演示不需要部署MySQL/PostgreSQL。JSON文件的字段定义与论文表结构完全对齐，后续用Python脚本即可一键迁移。</p>
+      <div class="qa-tags"><span class="qa-tag">数据库设计</span><span class="qa-tag">JSON存储</span></div>
+    </div>
+  </div>
+
+  <!-- ═══════ C. 创新点与工作边界 ═══════ -->
+  <h2 class="section-title" id="sec-c">C. 创新点与工作边界</h2>
+  <p class="section-subtitle">这是老师最可能追问的板块：你到底做了什么？创新在哪？工作量如何证明？</p>
+
+  <!-- Q13 -->
+  <div class="qa-card" id="q13" data-keywords="创新 贡献 架构 三阶段 可控生成 级联 场景 可复现">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q13</span>
+      <span class="qa-text">你觉得自己最大的创新是什么？和现有研究比有什么本质区别？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p><strong>不要说"我做了个系统"</strong>，要说三个层次：</p>
+      <ol>
+        <li><strong>架构创新</strong>：提出"本地Seq2Seq + LLM可选增强 + 规则模板刚性兜底"的三阶段级联架构。用硬约束校验取代"碰运气"的多次采样，在自然度和正确性之间建立了<strong>可验证的平衡机制</strong></li>
+        <li><strong>场景适配创新</strong>：围绕8类高频生活场景，建立"语音输入→槽位抽取→约束生成→语音播报→自动建单→家属协同"的完整闭环</li>
+        <li><strong>工程可复现性</strong>：自建1750条数据集+完整训练/评测/对比脚本+分段性能计时。很多原型系统只展示效果不提供可复现证据</li>
+      </ol>
+      <p><strong>本质区别</strong>：现有研究要么用纯LLM（表达自然但不可控），要么用纯模板（可控但僵化）。本方案在两者之间找到了<strong>可工程化落地的折中点</strong>。</p>
+      <div class="qa-tags"><span class="qa-tag">创新点</span><span class="qa-tag">三阶段架构</span></div>
+    </div>
+  </div>
+
+  <!-- Q14 -->
+  <div class="qa-card" id="q14" data-keywords="代码 自己写 调API 工作量 比例 行数 8000">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q14</span>
+      <span class="qa-text">哪些是你自己写的代码，哪些是调API/框架？怎么证明工作量？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <table>
+        <tr><th>类别</th><th>具体内容</th><th>我的工作</th></tr>
+        <tr><td><strong>完全自己写</strong></td><td>reminder_generator.py (889行)、generate_dataset.py (500+行)、reminder_store.py (124行)、models.py (402行)、main.py (677行)、前端elder.tsx (700+行)、family.tsx (600+行)、时间解析、约束校验</td><td>需求分析、设计、编码、调试</td></tr>
+        <tr><td>基于框架</td><td>FastAPI路由、Pydantic、Expo Router</td><td>理解框架后按需使用</td></tr>
+        <tr><td>调用API/SDK</td><td>DashScope LLM+ASR、edge-tts、Transformers训练</td><td>调研选型、参数调优、错误处理、集成</td></tr>
+        <tr><td>基于开源模型微调</td><td>uer/t5-base-chinese-cluecorpussmall</td><td>数据构建、训练配置、模型评估</td></tr>
+      </table>
+      <p><strong>核心工作量不在"调API"</strong>：级联链路设计、约束校验调优、中文时间正则工程、1750条数据集的场景模板编写、前端适老化UI细调。总代码量约<strong>8000-10000行</strong>（不含依赖）。</p>
+      <div class="qa-tags"><span class="qa-tag">工作量</span><span class="qa-tag">代码边界</span></div>
+    </div>
+  </div>
+
+  <!-- Q15 -->
+  <div class="qa-card" id="q15" data-keywords="独居老人 本质区别 适老化 功能取舍 可靠性 双端">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q15</span>
+      <span class="qa-text">你为什么说"面向独居老人"？和普通语音提醒系统本质区别在哪？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>本质区别不在技术选型，而在<strong>四个设计决策</strong>：</p>
+      <ol>
+        <li><strong>功能取舍以老人为中心</strong>：老人端只保留4个功能（录、生成、播、看），去掉所有配置项</li>
+        <li><strong>内容生成以可靠性优先</strong>：普通语音助手追求"像人说话"，本系统追求"关键信息不漏不错"——设计了硬约束回退</li>
+        <li><strong>双端权责分离</strong>：老人端"用"，家属端"管"——普通系统不区分用户角色</li>
+        <li><strong>UI规范有据可查</strong>：32/26/22/20字号体系、80px最小触控、WCAG AA对比度——专门为老人定制的</li>
+      </ol>
+      <div class="qa-tags"><span class="qa-tag">适老化</span><span class="qa-tag">设计决策</span></div>
+    </div>
+  </div>
+
+  <!-- Q16 -->
+  <div class="qa-card" id="q16" data-keywords="8类 场景 调研 确定 依据 文献 观察">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q16</span>
+      <span class="qa-text">8类场景是怎么确定的？有调研依据吗？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>来源有三：</p>
+      <ol>
+        <li><strong>文献调研</strong>：参考智慧养老领域的用药提醒、健康管理研究，梳理出高频场景</li>
+        <li><strong>对家中老人的观察</strong>：日常观察长辈在用药、复查、作息、外出安全等方面的遗忘情况</li>
+        <li><strong>系统设计需要</strong>：8个场景既能覆盖核心需求，又不至于太细碎导致每类数据太少</li>
+      </ol>
+      <p><strong>承认不足</strong>：没有做正式的用户需求问卷或访谈。论文中也说了"缺乏面向目标人群的正式用户研究"，这是后续改进方向。</p>
+      <div class="qa-tags"><span class="qa-tag">场景设计</span><span class="qa-tag">需求分析</span></div>
+    </div>
+  </div>
+
+  <!-- ═══════ D. 工程实践 ═══════ -->
+  <h2 class="section-title" id="sec-d">D. 工程实践与方案选择追问</h2>
+  <p class="section-subtitle">关注系统是否真的能跑、边缘情况如何处理、技术选型的替代方案</p>
+
+  <!-- Q17 -->
+  <div class="qa-card" id="q17" data-keywords="真机 Android 测试 Expo Go iOS 局域网">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q17</span>
+      <span class="qa-text">这个系统在手机上跑过吗？真机效果怎么样？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <ul>
+        <li><strong>后端</strong>：Windows本机运行，手机通过局域网WiFi访问</li>
+        <li><strong>移动端</strong>：通过Expo Go在Android真机上测试过核心流程</li>
+        <li><strong>真机表现</strong>：录音→ASR→生成→TTS播报→自动建单可跑通</li>
+        <li><strong>已知问题</strong>：Expo Go录音格式兼容性偶有问题（WAV vs M4A）、局域网延迟比本地高100-300ms、通知权限需手动授权</li>
+      </ul>
+      <p><strong>"iOS测过吗"</strong>：主要用Android测试。Expo理论上跨平台兼容iOS，但无Mac和iPhone真机，iOS仅验证了Web模式功能可用性。</p>
+      <div class="qa-tags"><span class="qa-tag">真机测试</span><span class="qa-tag">Expo Go</span></div>
+    </div>
+  </div>
+
+  <!-- Q18 -->
+  <div class="qa-card" id="q18" data-keywords="方言 噪声 鲁棒性 ASR 降噪 普通话 补救">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q18</span>
+      <span class="qa-text">如果老人说方言怎么办？环境很吵怎么办？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p><strong>坦诚回答</strong>：当前系统在这方面有明确局限。</p>
+      <ul>
+        <li><strong>方言</strong>：ASR依赖阿里云qwen3-asr-flash-realtime，主要训练数据为普通话，对方言识别率明显下降。这是ASR引擎的能力边界，不是代码问题</li>
+        <li><strong>噪声</strong>：前端录制直接上传后端ASR，没有降噪预处理</li>
+      </ul>
+      <p><strong>当前补救措施</strong>：ASR失败时前端引导老人手动输入（保留了文本输入框）；家属端可直接打字创建提醒；调试用 <code>/asr_placeholder</code> 保证流程不中断。</p>
+      <div class="qa-tags"><span class="qa-tag">方言</span><span class="qa-tag">鲁棒性</span></div>
+    </div>
+  </div>
+
+  <!-- Q19 -->
+  <div class="qa-card" id="q19" data-keywords="数据一致性 双端 同步 原子写入 JSON WebSocket">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q19</span>
+      <span class="qa-text">老人端和家属端怎么保证数据一致性？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>当前原型的保证机制：</p>
+      <ol>
+        <li><strong>统一数据源</strong>：两端通过同一套REST API操作同一个 <code>reminders.json</code></li>
+        <li><strong>原子写入</strong>：reminder_store.py 使用"写临时文件→替换原文件"模式，避免JSON损坏</li>
+        <li><strong>操作来源标记</strong>：每条记录有source字段（"elder"/"family"），可追溯</li>
+        <li><strong>切换Tab自动刷新</strong>：两端进入列表页时重新拉取数据</li>
+      </ol>
+      <p><strong>坦诚说局限</strong>：没有WebSocket实时推送，并发操作可能覆盖。对于毕设原型够用，生产环境需数据库事务+乐观锁+消息推送。</p>
+      <div class="qa-tags"><span class="qa-tag">数据一致性</span><span class="qa-tag">并发</span></div>
+    </div>
+  </div>
+
+  <!-- Q20 -->
+  <div class="qa-card" id="q20" data-keywords="微信小程序 小程序 替代方案 React Native Expo 录音">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q20</span>
+      <span class="qa-text">为什么不做成微信小程序而要做App？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>这个alternative方案确实更"接地气"。选择RN/Expo的原因：</p>
+      <ol>
+        <li><strong>录音能力</strong>：小程序录音API限制多（最长60s、格式受限），Expo AV库更灵活</li>
+        <li><strong>本地通知</strong>：小程序订阅消息有严格的次数和模板限制</li>
+        <li><strong>学习成本</strong>：React/TypeScript是已有技术栈，不需要额外学习</li>
+        <li><strong>跨平台</strong>：Expo可同时验证Android/iOS/Web三个端</li>
+      </ol>
+      <p>如果重新选择，微信小程序+云开发可能是更"接地气"的方案，这是工程决策上的取舍。</p>
+      <div class="qa-tags"><span class="qa-tag">小程序</span><span class="qa-tag">技术选型</span></div>
+    </div>
+  </div>
+
+  <!-- ═══════ E. 应急回答 ═══════ -->
+  <h2 class="section-title" id="sec-e">E. 答辩现场应急回答</h2>
+  <p class="section-subtitle">老师可能突然问到的题目：AI工具使用、自我评价、改进优先级、极端边界情况</p>
+
+  <!-- Q21 -->
+  <div class="qa-card" id="q21" data-keywords="功能测试 17 项 通过 接口 覆盖 CRUD 异常">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q21</span>
+      <span class="qa-text">你的功能测试覆盖了哪些内容？怎么保证系统真的能用？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>功能测试记录在 <code>backend/functional_test_result.txt</code>：<strong>17项测试全部通过（17/17 PASSED）</strong>。</p>
+      <p><strong>正向功能（8项）</strong>：8类场景的生成接口均返回200，含有效reminder_text和audio_url。</p>
+      <p><strong>CRUD操作（4项）</strong>：POST/GET/GET{id}/DELETE reminders 均正确响应。</p>
+      <p><strong>异常路径（5项）</strong>：</p>
+      <ul>
+        <li>非法repeat_type → 422</li>
+        <li>空user_request → 400</li>
+        <li>非法age类型 → 422</li>
+        <li>不存在的记录ID → 404（查询和删除各1项）</li>
+      </ul>
+      <p><strong>结论</strong>：17项全通过说明核心业务闭环可运行。但这只是接口级功能验证，不等同于真实用户体验测试。</p>
+      <div class="qa-tags"><span class="qa-tag">功能测试</span><span class="qa-tag">17/17</span></div>
+    </div>
+  </div>
+
+  <!-- Q22 -->
+  <div class="qa-card" id="q22" data-keywords="AI 工具 Claude Code 代码 辅助 2026 答辩">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q22</span>
+      <span class="qa-text">你用了哪些AI工具帮你写代码？用了多少？（2026年答辩高频问题）</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>使用了Claude Code等AI编程助手辅助开发，主要用于：代码片段生成、Bug定位和修复、代码审查和性能分析。</p>
+      <p><strong>关键立场</strong>：AI辅助的前提是<strong>我理解每一行代码在做什么</strong>。核心设计决策（三阶段级联架构、约束校验策略、场景体系定义）是我独立完成的，AI帮我加速了"写代码"的效率，但没有代替"做设计"的思考。</p>
+      <p>写论文时AI辅助：初稿措辞润色（核心论点、实验数据、架构描述均为自己撰写）、英文摘要翻译辅助。</p>
+      <p><strong>关键立场</strong>：AI辅助是这一届毕业生的普遍实践，学校学术规范要求注明使用情况并在致谢或声明中体现。</p>
+      <div class="qa-tags"><span class="qa-tag">AI工具</span><span class="qa-tag">学术规范</span></div>
+    </div>
+  </div>
+
+  <!-- Q23 -->
+  <div class="qa-card" id="q23" data-keywords="评分 扣分 自评 优秀 良好 不足">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q23</span>
+      <span class="qa-text">你觉得你这个系统能拿多少分？最大的扣分点在哪？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p><strong>考的是自我认知是否清醒</strong>。</p>
+      <p>系统完整度可以争取优秀，但明确扣分点：</p>
+      <ol>
+        <li>没有真实用户测试（适老化系统最大的遗憾）</li>
+        <li>数据集是模拟构造的，不是真实数据</li>
+        <li>性能未达到2秒的设计目标（实测3.8s平均）</li>
+        <li>安全/鉴权/数据库等生产级能力不完整</li>
+      </ol>
+      <p><strong>自评</strong>：功能闭环完整、实验可复现、论文结构规范，但缺乏用户验证和性能达标。<strong>偏向良好到优秀的过渡区间</strong>。</p>
+      <div class="qa-tags"><span class="qa-tag">自我评价</span><span class="qa-tag">扣分点</span></div>
+    </div>
+  </div>
+
+  <!-- Q24 -->
+  <div class="qa-card" id="q24" data-keywords="2周 改进 优先级 真实场景 测试 用户 反馈">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q24</span>
+      <span class="qa-text">如果现在给你2周时间改，你第一件事做什么？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>我会做<strong>真实场景的端到端压力测试</strong>：</p>
+      <ol>
+        <li>找5-10位长辈（可以是同学家人）用真实语音录入提醒需求</li>
+        <li>记录ASR准确率、生成质量、端到端时延</li>
+        <li>收集用户对语音播报清晰度、提醒话术自然度的主观评分</li>
+        <li>基于真实反馈迭代：调整语速、优化模板句式、修复ASR噪声问题</li>
+      </ol>
+      <p>这比继续调BLEU或加更多数据更有价值——<strong>在适老化场景中，"真人的主观感受"比"离线指标"更重要</strong>。</p>
+      <div class="qa-tags"><span class="qa-tag">改进计划</span><span class="qa-tag">用户测试</span></div>
+    </div>
+  </div>
+
+  <!-- Q25 -->
+  <div class="qa-card" id="q25" data-keywords="不会用 智能手机 极端 情况 家属 托管 智能音箱">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">Q25</span>
+      <span class="qa-text">你有没有想过，如果老人完全不会用智能手机怎么办？</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p>这是一个好问题，也是适老化产品设计的核心矛盾：</p>
+      <ol>
+        <li>本系统的适老化设计（极简操作、语音交互、大字体）<strong>本质上就是为了降低不会用→会用的门槛</strong></li>
+        <li>对于"完全不会用"的极端情况，两个应对：
+          <ul>
+            <li><strong>家属端可以完全托管</strong>：家属远程设置提醒后，老人只需要"接收通知+听播报"，不需要主动操作</li>
+            <li>未来可考虑与<strong>智能音箱</strong>（小爱同学、天猫精灵）集成，纯语音交互对老人更自然</li>
+          </ul>
+        </li>
+        <li>论文中未深入讨论这个边界条件——系统面向的是"有一定智能设备接触经验或在家属协助下可使用"的老年群体</li>
+      </ol>
+      <div class="qa-tags"><span class="qa-tag">边界条件</span><span class="qa-tag">适老化</span></div>
+    </div>
+  </div>
+
+  <!-- ═══════ F. 答辩策略 ═══════ -->
+  <h2 class="section-title" id="sec-f">F. 答辩策略提醒</h2>
+
+  <div class="qa-card" id="f1" data-keywords="高危 5个 追问 背熟 数据 创新 工作量 BLEU">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">★</span>
+      <span class="qa-text">老师最可能追问的5个"高危问题"（优先背熟）</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <ol>
+        <li><strong>"1750条数据到底怎么来的？是真实采集的吗？"</strong> → Q1</li>
+        <li><strong>"你做了这么多，哪些是你自己的，哪些是调别人的？"</strong> → Q14</li>
+        <li><strong>"BLEU分数不高你怎么解释？"</strong> → Q2</li>
+        <li><strong>"系统给老人用过吗？效果好不好的证据在哪？"</strong> → Q17 + Q21 + Q23</li>
+        <li><strong>"你的创新点到底是什么？"</strong> → Q13</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="qa-card" id="f2" data-keywords="过渡句 救命 禁用 语言 回答 技巧">
+    <div class="qa-question" onclick="toggleQA(this)">
+      <span class="qa-num">★</span>
+      <span class="qa-text">答辩救命过渡句 & 绝对不要说的话</span>
+      <span class="qa-arrow">▾</span>
+    </div>
+    <div class="qa-answer">
+      <p><strong>救命过渡句</strong>：</p>
+      <ul>
+        <li>"这是一个好问题，也是我在论文中讨论过的…"</li>
+        <li>"当前原型在这方面确实有不足，我在展望部分提到了…"</li>
+        <li>"这个问题的答案可以从两个层面来看：理论设计层面…和工程实现层面…"</li>
+        <li>"坦率地说，这部分我做得还不够好，原因是…后续改进方向是…"</li>
+        <li>"这与我的核心设计决策有关——当时选择X而不是Y是因为…"</li>
+      </ul>
+      <p style="margin-top:16px;"><strong>绝对不要说的话</strong>：</p>
+      <ul>
+        <li style="color:#c41e3a;">"这个我也不太清楚…" → 换为"这个问题我需要再确认一下"</li>
+        <li style="color:#c41e3a;">"因为大家都这么做…" → 缺乏独立判断</li>
+        <li style="color:#c41e3a;">"这是AI帮我写的…" → 会让老师质疑你的工作量</li>
+        <li style="color:#c41e3a;">"我觉得这个已经很完美了…" → 缺乏自我批判</li>
+        <li style="color:#c41e3a;">任何夸大系统能力的话</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="alert" style="margin-top:32px;">
+    <div class="alert-title">&#128218; 使用提示</div>
+    <ul>
+      <li><strong>电脑上</strong>：左侧边栏快速跳转，Ctrl+F 搜索任意关键词</li>
+      <li><strong>手机上</strong>：点左下角 ☰ 按钮打开目录，支持搜索过滤</li>
+      <li><strong>打印</strong>：Ctrl+P，样式已优化（隐藏导航、展开全部答案）</li>
+      <li><strong>搭配</strong>：本页（25个深度追问）与 <code>答辩速成手册.md</code>（50个基础QA）互补使用</li>
+      <li><strong>答辩当天</strong>：打开此页面放在旁边，老师追问时快速定位对应条目</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    <p>2026/05/17 · 毕业答辩准备 · 吉林大学计算机学院</p>
+    <p style="margin-top:4px;">基于论文全文、项目源码、实验数据逐条核验</p>
+  </div>
+
+</main>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+
+<script>
+// Toggle Q&A
+function toggleQA(el) {
+  const card = el.closest('.qa-card');
+  card.classList.toggle('open');
+}
+
+// Open all Q&A in a section
+function openAll(card) {
+  card.classList.add('open');
+}
+
+// Search
+function searchQA() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const cards = document.querySelectorAll('.qa-card');
+  const sections = document.querySelectorAll('.section-title');
+  let found = 0;
+
+  cards.forEach(c => {
+    const keywords = (c.getAttribute('data-keywords') || '') + ' ' +
+                    (c.querySelector('.qa-text')?.textContent || '') + ' ' +
+                    (c.querySelector('.qa-answer')?.textContent || '');
+    const match = !q || keywords.toLowerCase().includes(q);
+    if (match) { c.style.display = ''; found++; }
+    else { c.style.display = 'none'; }
+  });
+
+  // Show/hide section titles based on visible cards
+  sections.forEach(s => {
+    let next = s.nextElementSibling;
+    let hasVisible = false;
+    while (next && !next.classList.contains('section-title')) {
+      if (next.classList.contains('qa-card') && next.style.display !== 'none') {
+        hasVisible = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    s.style.display = hasVisible || !q ? '' : 'none';
+    // Also hide subtitles
+    if (s.nextElementSibling?.classList.contains('section-subtitle')) {
+      s.nextElementSibling.style.display = hasVisible || !q ? '' : 'none';
+    }
+  });
+
+  document.getElementById('noResults').classList.toggle('show', q && found === 0);
+  document.getElementById('searchHint').textContent =
+    q ? `找到 ${found} 个匹配问题` : '共 25 个深度追问 + 答辩策略提醒';
+}
+
+// Back to top button
+window.addEventListener('scroll', () => {
+  document.getElementById('backTop').classList.toggle('visible', window.scrollY > 500);
+});
+
+// Highlight active sidebar item based on scroll
+const sidebarLinks = document.querySelectorAll('.sidebar a[href^="#"]');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      sidebarLinks.forEach(a => a.classList.remove('active'));
+      const link = document.querySelector(`.sidebar a[href="#${entry.target.id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+
+document.querySelectorAll('.qa-card[id]').forEach(card => observer.observe(card));
+document.querySelectorAll('.section-title[id]').forEach(s => observer.observe(s));
+
+// Mobile sidebar
+function openMobileSidebar() {
+  document.getElementById('mobileSidebar').classList.add('open');
+  document.getElementById('mobileOverlay').classList.add('open');
+}
+
+function closeMobileSidebar() {
+  document.getElementById('mobileSidebar').classList.remove('open');
+  document.getElementById('mobileOverlay').classList.remove('open');
+}
+
+// Keyboard shortcut: / to focus search
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== document.getElementById('searchInput')) {
+    e.preventDefault();
+    document.getElementById('searchInput').focus();
+  }
+  if (e.key === 'Escape') {
+    document.getElementById('searchInput').blur();
+  }
+});
+</script>
+
+</body>
+</html>

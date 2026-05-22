@@ -1,0 +1,75 @@
+{
+  "functional": {
+    "total_tests": 17,
+    "passed": 17,
+    "failed": 0
+  },
+  "latency": {
+    "average_latency_s": 0.223,
+    "requests": [
+      {
+        "request": 1,
+        "status": 200,
+        "latency_s": 0.249
+      },
+      {
+        "request": 2,
+        "status": 200,
+        "latency_s": 0.223
+      },
+      {
+        "request": 3,
+        "status": 200,
+        "latency_s": 0.203
+      },
+      {
+        "request": 4,
+        "status": 200,
+        "latency_s": 0.232
+      },
+      {
+        "request": 5,
+        "status": 200,
+        "latency_s": 0.216
+      },
+      {
+        "request": 6,
+        "status": 200,
+        "latency_s": 0.23
+      },
+      {
+        "request": 7,
+        "status": 200,
+        "latency_s": 0.208
+      },
+      {
+        "request": 8,
+        "status": 200,
+        "latency_s": 0.222
+      },
+      {
+        "request": 9,
+        "status": 200,
+        "latency_s": 0.217
+      },
+      {
+        "request": 10,
+        "status": 200,
+        "latency_s": 0.233
+      }
+    ]
+  },
+  "performance": {
+    "total_requests": 30,
+    "success_count": 30,
+    "failure_count": 0,
+    "total_elapsed_ms": 7395.83,
+    "average_response_ms": 7318.45,
+    "max_response_ms": 7391.99,
+    "min_response_ms": 7180.52
+  },
+  "quality": {
+    "sample_count": 50,
+    "average_bleu": 0.281
+  }
+}

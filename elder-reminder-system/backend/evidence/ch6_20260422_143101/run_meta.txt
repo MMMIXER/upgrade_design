@@ -1,0 +1,4 @@
+﻿timestamp=2026-04-22T14:31:01.6895160+08:00
+cwd=C:\Users\Administrator\Desktop\毕业论文\elder-reminder-system\backend
+python=Python 3.11.9
+backend_url=http://127.0.0.1:8000
